@@ -1,102 +1,72 @@
-# Exploratory Data Analysis (EDA) Summary
+# Adult Income EDA — Summary and Limitations
 
-## 1. Data Cleaning & Preparation
+## 1. Data preparation
 
-* Standardized column names and categorical values for consistency
-* Missing values (`?`) were replaced with "unknown" to preserve dataset size
-* Target variable `income` was converted into binary format (0 = ≤50K, 1 = >50K)
-* Irrelevant feature `fnlwgt` was removed as it represents sampling weight
-* Duplicate records were dropped
+The input has 48,842 rows and 15 columns. Column labels and text were standardized; missing categorical values were labeled unknown; income was mapped to 0 (≤$50K) or 1 (>$50K). The original workflow omits the census sampling weight (`fnlwgt`) and removes matching rows after this omission. This retains 42,468 records and 13 input features, removing 6,374 rows under that policy.
 
----
+Only 29 records are exact duplicates in the original input before normalization and feature removal. Thus the larger number removed should not be interpreted as proven duplicate respondents: identical remaining attributes may describe distinct people. Population-level inference would require retaining sample weights and respecting survey design. The raw data is not modified.
 
-## 2. Distribution Analysis
+## 2. Class balance and distributions
 
-### Numerical Features
+| Annual income class | Records | Share |
+|---|---:|---:|
+| ≤$50K | 32,020 | 75.40% |
+| >$50K | 10,448 | 24.60% |
 
-* **Age** shows a moderately right-skewed distribution, concentrated between 25–50
-* **Hours per week** is tightly centered around 40, indicating standard work patterns
-* **Capital gain and capital loss** are highly skewed with the majority of observations at 0 and a few extreme values
+Working hours concentrate around 40 per week and age has a right tail. Capital gains and losses are zero-heavy with extreme values. Plausible unusual values are retained rather than deleted automatically.
 
----
+## 3. Numerical associations
 
-## 3. Outlier Analysis
+Pearson r with a binary outcome is the point-biserial correlation. Values are marginal, unadjusted associations.
 
-* Outliers are present across all numerical features, especially in capital-related variables
-* These extreme values were retained as they reflect valid real-world observations rather than data errors
+| Feature | Pearson r |
+|---|---:|
+| education_num | 0.330 |
+| capital_gain | 0.233 |
+| hours_per_week | 0.222 |
+| age | 0.207 |
+| capital_loss | 0.151 |
 
----
+The correlations are positive and modest. The large sample produces small p-values even for modest relationships; a p-value rounded to zero is not literally zero. Neither correlation nor statistical significance establishes causation.
 
-## 4. Numerical Relationship with Income (Pearson Correlation)
+## 4. Categorical associations
 
-* All numerical variables show **positive but weak correlation** with income
-* **education_num (~0.33)** has the strongest correlation among numerical features
-* Other variables:
+| Feature | Cramér's V |
+|---|---:|
+| relationship | 0.453 |
+| marital_status | 0.445 |
+| education | 0.362 |
+| occupation | 0.338 |
+| sex | 0.212 |
+| workclass | 0.179 |
+| race | 0.109 |
+| native_country | 0.103 |
 
-  * capital_gain (~0.23)
-  * hours_per_week (~0.22)
-  * age (~0.21)
-  * capital_loss (~0.15)
-* All relationships are statistically significant (p < 0.05)
+Cramér's V measures nominal association with income in the cleaned sample. Native country has sparse expected cells (minimum below one), so its chi-square approximation warrants caution. Workclass and occupation also have some expected cells below five; review the notebook diagnostics. Results are unadjusted for multiple tests and survey design. Pearson r and Cramér's V have different interpretations; their numerical magnitudes should not be treated as directly comparable.
 
-Indicates that numerical features alone are not strong drivers of income
+## 5. Relationship and subgroup rates
 
----
+| Relationship | Total records | Above $50K | Rate above $50K |
+|---|---:|---:|---:|
+| Wife | 2,242 | 1,052 | 46.92% |
+| Husband | 16,641 | 7,662 | 46.04% |
+| Not in family | 11,384 | 1,263 | 11.09% |
+| Unmarried | 4,876 | 308 | 6.32% |
+| Other relative | 1,475 | 52 | 3.53% |
+| Own child | 5,850 | 111 | 1.90% |
 
-## 5. Categorical Relationship with Income (Chi-Square & Cramér’s V)
+The Wife category has the highest observed proportion, while Husband has the highest absolute count of higher-income records. These distinctions matter when group sizes differ. Age, education, occupation and other factors may confound comparisons, so rates alone cannot establish causal effects.
 
-All categorical variables are statistically significant (p < 0.05)
+Cross-tabulations of occupation by hours worked, and education by occupation, report group sizes and income rates. The notebook excludes groups with fewer than 30 records only from ranked summaries; this is a descriptive reporting threshold, not a guarantee of precision. People who do not fit a group pattern are ordinary variation, not verified data anomalies.
 
-### Strength of Association:
+## 6. Limitations and fairness
 
-* **Strong:**
+- The reference dataset is an extract of historical U.S. census data ([UCI Adult](https://archive.ics.uci.edu/dataset/2/adult)); exact initial download provenance is not recorded in this repository. Do not generalize to today's wages or other countries.
+- The fixed income threshold is historical. Results describe the cleaned sample rather than the U.S. population.
+- Recorded demographic characteristics and proxy variables can reflect inequities. Observed differences do not justify unequal treatment.
+- Survey weights, selection, de-duplication, missingness, confounding and sparse groups limit inference.
+- No model was trained; predictive accuracy, fairness metrics and causal effects are not assessed. Do not deploy the analysis for hiring, lending or eligibility decisions. Future ML work should use data splits, subgroup evaluation, documented intended use and leakage checks.
 
-  * relationship (~0.45)
-  * marital_status (~0.44)
+## Conclusion
 
-* **Moderate:**
-
-  * education (~0.36)
-  * occupation (~0.33)
-
-* **Low to Moderate:**
-
-  * sex (~0.21)
-  * workclass (~0.18)
-
-* **Weak:**
-
-  * race (~0.11)
-  * native_country (~0.10)
-
-Categorical features show stronger association with income compared to numerical features
-
----
-
-## 6. Key Patterns Observed
-
-* Individuals categorized as **Husband** have the highest proportion of >50K income
-* **Married individuals** show significantly higher probability of earning >50K compared to never-married
-* Higher levels of **education** correspond to increased likelihood of higher income
-* **High-skill occupations** (e.g., exec_managerial, prof_specialty) have higher income proportions
-
----
-
-## 7. Anomalies & Exceptions
-
-* Some individuals with higher education still fall in ≤50K category
-* Certain high-skill occupations include individuals earning ≤50K
-* Instances of high capital gain are also observed in ≤50K group
-
-
-These exceptions indicate that income is influenced by multiple interacting factors rather than a single variable
-
----
-
-## 8. Conclusion
-
-The analysis shows that **categorical variables**, particularly relationship status, marital status, education, and occupation, have stronger associations with income compared to numerical features.
-
-The presence of weak numerical correlations and multiple anomalies suggests that income prediction requires considering combined effects of multiple variables rather than relying on any single feature.
-
----
+Relationship, marital status, education and occupation have the largest observed categorical associations among the variables examined. Numerical associations are modest. The analysis supports descriptive hypotheses for further work, not causal or individual predictions.
